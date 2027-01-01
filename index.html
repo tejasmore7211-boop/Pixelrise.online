@@ -220,17 +220,19 @@ he.replaceChildren(...cards,dt);spot(slide<slides?slide:0)}
 setInterval(()=>{if(slides<2||document.hidden||$('pl').style.display=='flex'||Date.now()-touched<6000)return;spot(slide+1)},4000);
 function results(every,q){banner([]);const seen=new Set(),l=every.filter(m=>{const k=m.series||m.id;if(seen.has(k))return false;seen.add(k);return true});
 const rank=m=>(m.series||m.title).toLowerCase().startsWith(q)?0:1;l.sort((a,b)=>rank(a)-rank(b));
-$('list').append(...l.map(m=>{const r=document.createElement('button');r.className='sr';r.innerHTML='<span class="th"></span><span class="tx"><b></b><small></small></span><span class="go2"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>';
+$('list').append(...l.map(row));
+if(!l.length)$('list').insertAdjacentHTML('beforeend','<h2>Kuch nahi mila</h2>')}
+function row(m){const r=document.createElement('button');r.className='sr';r.innerHTML='<span class="th"></span><span class="tx"><b></b><small></small></span><span class="go2"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>';
 if(m.poster)r.firstChild.style.backgroundImage=`url("${U(m.poster)}")`;r.querySelector('b').textContent=m.series||m.title;
 const meta=r.querySelector('small');if(m.rating){const st=document.createElement('i');st.textContent='★ '+m.rating;meta.append(st)}
-meta.append([m.year,m.lang,CN[m.cat]||m.cat,m.genres?.[0],m.audio,m.status].filter(Boolean).join('  |  '));r.onclick=()=>details(m);return r}));
-if(!l.length)$('list').insertAdjacentHTML('beforeend','<h2>Kuch nahi mila</h2>')}
+meta.append([m.year,m.lang,CN[m.cat]||m.cat,m.genres?.[0],m.audio,m.status].filter(Boolean).join('  |  '));r.onclick=()=>details(m);return r}
+function ranking(l){if(!l.length)return;const h=document.createElement('h2');h.textContent='Top 50';$('list').append(h,...l.map(m=>{const r=row(m),n=document.createElement('em');n.className='no';n.textContent=+m.rank;r.prepend(n);return r}))}
 function draw(){urls.forEach(URL.revokeObjectURL);urls=[];$('list').replaceChildren();const s=qOff?'':$('q').value.toLowerCase(),fav=get('fav',[]);
 const every=all.filter(m=>!m.hide&&m.title.toLowerCase().includes(s)&&(tab=='Trending'||m.cat==tab)&&(!aud||m.audio==aud)),l=every.filter(m=>!m.series||m==eps(m.series).find(x=>every.includes(x))),top=l.filter(m=>m.rank).sort((a,b)=>a.rank-b.rank).slice(0,50),sug=l.filter(m=>m.sug).sort((a,b)=>(a.rank||999)-(b.rank||999));
 if(s.trim()&&view=='home'){results(every,s.trim());return}
 const n=sharedNote;if(n){const h=document.createElement('h2');h.textContent=n;$('list').append(h)}
-if(view=='dl')sec_('Downloads',every.filter(m=>get('dls',[]).includes(m.id)),'grid'),[...$('list').querySelectorAll('.card p')].forEach((p,i)=>p.textContent=every.filter(m=>get('dls',[]).includes(m.id))[i].title);else if(view=='fav')sec_('My List',l.filter(m=>fav.includes(m.id)),'grid');else if(view=='rank')sec_('Top 50',top,'grid',1);else if(view=='new')sec_('New uploads',l,'grid');else{cont_(every);sec_('Recommended',sug,'line');sec_('Top 10',top.slice(0,10),'line top10');if(top.length)[...$('list').lastChild.children].forEach((d,i)=>{const n=document.createElement('span');n.className='big';n.textContent=i+1;d.prepend(n)});['Series','Movie','Anime','AnimeMovie','AnimeSeries','TV','Short'].forEach(c=>sec_(CN[c]||c,l.filter(m=>m.cat==c),'line'));GENRES.forEach(g=>sec_(g,l.filter(m=>m.genres?.includes(g)),'line'))}
-if(!$('list').querySelector('.card'))$('list').insertAdjacentHTML('beforeend',view=='dl'?'<h2>Abhi koi download nahi</h2>':'<h2>No videos yet</h2>');
+if(view=='dl')sec_('Downloads',every.filter(m=>get('dls',[]).includes(m.id)),'grid'),[...$('list').querySelectorAll('.card p')].forEach((p,i)=>p.textContent=every.filter(m=>get('dls',[]).includes(m.id))[i].title);else if(view=='fav')sec_('My List',l.filter(m=>fav.includes(m.id)),'grid');else if(view=='rank')ranking(top);else if(view=='new')sec_('New uploads',l,'grid');else{cont_(every);sec_('Recommended',sug,'line');sec_('Top 10',top.slice(0,10),'line top10');if(top.length)[...$('list').lastChild.children].forEach((d,i)=>{const n=document.createElement('span');n.className='big';n.textContent=i+1;d.prepend(n)});['Series','Movie','Anime','AnimeMovie','AnimeSeries','TV','Short'].forEach(c=>sec_(CN[c]||c,l.filter(m=>m.cat==c),'line'));GENRES.forEach(g=>sec_(g,l.filter(m=>m.genres?.includes(g)),'line'))}
+if(!$('list').querySelector('.card,.sr'))$('list').insertAdjacentHTML('beforeend',view=='dl'?'<h2>Abhi koi download nahi</h2>':'<h2>No videos yet</h2>');
 banner(view=='home'?[...new Set([...sug,...top,...l])].filter(m=>m.poster).slice(0,10):[])}
 ['Trending','Series','Movie','Anime','AnimeMovie','AnimeSeries','TV','Short'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=CN[t]||t;if(!i)b.className='on';b.onclick=()=>{tab=t;[...$('tabs').children].forEach(x=>x.className=x==b?'on':'');draw()};$('tabs').append(b)});
 $('q').oninput=()=>{qOff=false;draw()};$('q').onfocus=()=>{if(qOff&&$('q').value){qOff=false;view='home';draw()}};
@@ -450,22 +452,43 @@ draw();
 #noplay{position:absolute;inset:50px 12px 8px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:#000}
 #usersPage .u{padding:12px 0;border-bottom:1px solid #231d1f;overflow-wrap:anywhere}
 </style>
-<div class="ov" id="gate"><form id="gf"><h2 id="gt">Sign up</h2><input id="gn" placeholder="Name" autocomplete="name"><input id="ge" type="email" placeholder="Email" required autocomplete="email"><input id="gp" type="password" placeholder="Password (6+ characters)" minlength="6" required><div id="gerr" role="alert" style="color:#ff8a9d;margin-top:8px"></div><button class="main" id="gs">Create account</button><button type="button" id="gsw">I already have an account</button></form></div>
+<div class="ov" id="gate"><form id="gf" novalidate>
+<img id="glogo" alt=""><h2 id="gt">Create your account</h2><p id="gsub">Join Qynema to start watching.</p>
+<div id="gtabs"><button type="button" id="tSign">Sign up</button><button type="button" id="tLog">Log in</button></div>
+<input id="gn" placeholder="Name" aria-label="Name" autocomplete="name" maxlength="30">
+<input id="ge" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
+<div id="gpw"><input id="gp" type="password" aria-label="Password"><button type="button" id="geye">Show</button></div>
+<div id="gerr" role="alert"></div><button class="main" id="gs">Create account</button><p id="gslot"></p></form></div>
 <div class="ov" id="usersPage"><div class="box"><button id="uclose">Back</button><h2>Users</h2><p id="ustat"></p><div id="ulist"></div></div></div>
 <script>
-const SKIP_LOGIN=true; // login wapas chahiye to false karein
-let signup=true;const uidTag=(u,n)=>((n||'').replace(/[\s|]+/g,'').toUpperCase().slice(0,12)||'FA')+'-'+u.uid.slice(0,4).toUpperCase();
-$('gsw').onclick=()=>{signup=!signup;$('gn').hidden=!signup;$('gt').textContent=signup?'Sign up':'Log in';$('gs').textContent=signup?'Create account':'Log in';$('gsw').textContent=signup?'I already have an account':'Create a new account';$('gerr').textContent=''};
-$('gf').onsubmit=async e=>{e.preventDefault();const f=window.fa,n=$('gn').value.trim(),m=$('ge').value.trim(),p=$('gp').value;
- if(!f){$('gerr').textContent='Still connecting. Check internet and try again.';return}
- if(signup&&!n){$('gerr').textContent='Enter your name.';return}
- $('gs').disabled=true;$('gerr').textContent='Please wait...';
- try{if(signup){const r=await f.createUserWithEmailAndPassword(f.auth,m,p);await f.setDoc(f.doc(f.db,'users',r.user.uid),{name:n,email:m,userId:uidTag(r.user,n),createdAt:new Date()},{merge:true});showMe(r.user,n)}
- else await f.signInWithEmailAndPassword(f.auth,m,p);$('gerr').textContent='';$('gf').reset()}
- catch(x){$('gerr').textContent=({'auth/email-already-in-use':'This email already has an account. Log in.','auth/invalid-credential':'Wrong email or password.','auth/operation-not-allowed':'Enable Email/Password in Firebase Authentication.'})[x.code]||x.message}
- $('gs').disabled=false};
+const SKIP_LOGIN=false; // true karne se login band ho jayega
+const MAX_ACC=3;
+const devAcc=()=>get('devAccounts',[]);let signup=!devAcc().length;const uidTag=(u,n)=>((n||'').replace(/[\s|]+/g,'').toUpperCase().slice(0,12)||'FA')+'-'+u.uid.slice(0,4).toUpperCase();
+const gerr=t=>$('gerr').textContent=t;
+function setMode(x){signup=x;const used=devAcc().length,full=used>=MAX_ACC;
+ $('gn').hidden=!x;$('gt').textContent=x?'Create your account':'Welcome back';$('gsub').textContent=x?'Join Qynema to start watching.':'Log in to continue watching.';
+ $('gs').textContent=x?'Create account':'Log in';$('gs').disabled=x&&full;$('tSign').classList.toggle('on',x);$('tLog').classList.toggle('on',!x);
+ const p=$('gp');p.placeholder=x?'6 digit password':'Password';p.inputMode='numeric';p.autocomplete=x?'new-password':'current-password';if(x)p.maxLength=6;else p.removeAttribute('maxlength');
+ $('gslot').textContent=x?(full?'This device already has '+MAX_ACC+' accounts. Please log in.':used+' of '+MAX_ACC+' accounts used on this device'):'';gerr('')}
+$('tSign').onclick=()=>setMode(true);$('tLog').onclick=()=>{setMode(false)};
+$('geye').onclick=()=>{const p=$('gp'),h=p.type==='password';p.type=h?'text':'password';$('geye').textContent=h?'Hide':'Show'};
+$('gp').addEventListener('input',()=>{if(signup)$('gp').value=$('gp').value.replace(/\D/g,'').slice(0,6)});
+$('glogo').src=LOGO;setMode(signup);
+$('gf').onsubmit=async e=>{e.preventDefault();const f=window.fa,n=$('gn').value.trim(),m=$('ge').value.trim().toLowerCase(),p=$('gp').value;
+ if(signup&&devAcc().length>=MAX_ACC)return setMode(true);
+ if(signup&&!n)return gerr('Enter your name.');
+ if(!/^\S+@\S+\.\S+$/.test(m))return gerr('Enter a valid email.');
+ if(signup&&!/^\d{6}$/.test(p))return gerr('Password must be exactly 6 digits.');
+ if(!p)return gerr('Enter your password.');
+ if(!f)return gerr('Still connecting. Check internet and try again.');
+ $('gs').disabled=true;gerr('Please wait...');
+ try{if(signup){const r=await f.createUserWithEmailAndPassword(f.auth,m,p);put('devAccounts',[...devAcc(),m]);showMe(r.user,n);
+   try{await f.setDoc(f.doc(f.db,'users',r.user.uid),{name:n,email:m,userId:uidTag(r.user,n),createdAt:new Date()},{merge:true})}catch(x){console.warn(x.message)}}
+  else await f.signInWithEmailAndPassword(f.auth,m,p);
+  $('gf').reset();setMode(false)}
+ catch(x){setMode(signup);gerr(({'auth/email-already-in-use':'This email already has an account. Log in.','auth/invalid-credential':'Wrong email or password.','auth/operation-not-allowed':'Enable Email/Password in Firebase Authentication.','auth/network-request-failed':'No internet. Try again.','auth/too-many-requests':'Too many tries. Wait a little and try again.'})[x.code]||x.message)}};
 const me=document.createElement('div');me.id='me';me.hidden=true;me.innerHTML='<span></span><button>Log out</button>';document.querySelector('header').append(me);
-me.lastChild.onclick=()=>window.fa.signOut(window.fa.auth);
+me.lastChild.onclick=()=>{put('myName','');setMode(false);window.fa.signOut(window.fa.auth)};
 function showMe(u,n){me.hidden=false;me.firstChild.textContent=(n||'User')+' | ID: '+uidTag(u,n);put('myName',n||'')}
 async function session(u){const ok=u&&!u.isAnonymous;$('gate').classList.toggle('show',!ok&&!SKIP_LOGIN);if(!admin&&(ok||SKIP_LOGIN))visit();
  if(!ok){me.hidden=true;put('logged',false);return}
@@ -750,6 +773,27 @@ footer button.on svg{stroke:#ff2a36;filter:drop-shadow(0 0 6px #e50914)}
 #hero .bs.pv{transform:translateX(-74%) scale(.82)}
 #hero .bs .bt{bottom:62px;padding:11px 14px;text-align:center}
 #hero .bs .hp{left:8px;right:8px;bottom:10px;width:calc(100% - 16px)}
+</style>
+<style id="small-tabs">
+#tabs,#aud{gap:8px;padding:6px 0;scrollbar-width:none}#tabs::-webkit-scrollbar,#aud::-webkit-scrollbar{display:none}
+header #tabs button,header #tabs button.on,header #aud button,header #aud button.on{flex:none;font-size:13px!important;font-weight:600!important;line-height:1.2;padding:7px 14px!important;border-radius:8px!important;color:#ffffffb3!important;background:#ffffff0f!important;border:1px solid #ffffff2e!important;box-shadow:none!important;text-shadow:none}
+header #tabs button.on,header #aud button.on{color:#fff!important;background:#e5091433!important;border-color:#e50914!important}
+</style>
+<style id="rank-list">
+#list .sr{margin-bottom:8px}#list .sr .no{flex:none;width:28px;text-align:center;font:900 20px system-ui;color:#ff2a36}
+</style>
+<style id="auth-ui">
+#gate{background:radial-gradient(120% 60% at 50% 0,#3a050a,#000 70%)!important}
+#gate form{padding:24px 20px;text-align:center;border-radius:28px!important;background:#ffffff0f!important;border:1px solid #ffffff2e!important;box-shadow:0 24px 60px #000b,inset 0 1px 0 #ffffff26!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#glogo{width:72px;height:72px;border-radius:18px;box-shadow:0 0 28px #e5091466}
+#gate h2{margin:14px 0 4px;font-size:22px}#gate h2::before{display:none}#gsub,#gslot{margin:0;color:#aaa;font-size:13px}#gslot{margin-top:12px}
+#gtabs{display:flex;gap:4px;margin:18px 0 6px;padding:4px;background:#0008;border-radius:30px}
+#gate #gtabs button{flex:1;margin:0;background:none;border-radius:30px;color:#aaa}#gate #gtabs button.on{background:#e50914;color:#fff;font-weight:700}
+#gate input{background:#ffffff12;border:1px solid #ffffff26;border-radius:14px;color:#fff}
+#gate input:focus{outline:0;border-color:#e50914;box-shadow:0 0 0 3px #e5091440}#gn[hidden]{display:none}
+#gpw{position:relative}#gpw input{padding-right:70px}#gate #geye{position:absolute;right:6px;top:16px;width:auto;margin:0;padding:8px 10px;background:none;color:#aaa;font-size:12px}
+#gerr{color:#ff8a9d;margin-top:10px;min-height:20px}
+#gate .main{background:#e50914!important;color:#fff!important;padding:14px;border-radius:14px;box-shadow:0 8px 24px #e5091455}#gate .main:disabled{opacity:.45;box-shadow:none}
 </style>
 <style id="glass-ui">
 header,footer,.ov .box,#shareSheet .sharebox,#menu,.sr,.line+h2,#tiles div,#panel .item,#movieDetail #acts2{-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
